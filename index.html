@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>重车凭单二维码打印系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2980, #26d0ce);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 800px;
+            padding: 30px;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 25px;
+            font-size: 28px;
+            position: relative;
+        }
+        
+        h1:after {
+            content: '';
+            display: block;
+            width: 100px;
+            height: 4px;
+            background: linear-gradient(to right, #3498db, #2c3e50);
+            margin: 10px auto;
+            border-radius: 2px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #34495e;
+            font-weight: 500;
+            font-size: 18px;
+        }
+        
+        input {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 18px;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus {
+            border-color: #3498db;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+        }
+        
+        .buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 14px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 120px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        button:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .btn-connect {
+            background: linear-gradient(to right, #27ae60, #2ecc71);
+            flex: 1;
+        }
+        
+        .btn-print {
+            background: linear-gradient(to right, #9b59b6, #8e44ad);
+            flex: 1;
+        }
+        
+        .btn-scan {
+            background: linear-gradient(to right, #3498db, #2980b9);
+            flex: 1;
+        }
+        
+        .print-section {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            border-left: 5px solid #9b59b6;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .print-section:before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 5px;
+            height: 100%;
+            background: linear-gradient(to bottom, #9b59b6, #8e44ad);
+        }
+        
+        .print-section h2 {
+            color: #8e44ad;
+            margin-bottom: 15px;
+            font-size: 24px;
+        }
+        
+        .status-bar {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .status-indicator {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+        
+        .status-connected {
+            background-color: #2ecc71;
+            box-shadow: 0 0 8px #2ecc71;
+        }
+        
+        .status-disconnected {
+            background-color: #e74c3c;
+        }
+        
+        .status-text {
+            font-weight: 500;
+            font-size: 18px;
+        }
+        
+        .log-container {
+            margin-top: 15px;
+            padding: 15px;
+            background-color: #2c3e50;
+            color: white;
+            border-radius: 8px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 14px;
+        }
+        
+        .log-entry {
+            margin-bottom: 8px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .log-entry:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+        
+        .preview-section {
+            margin-top: 20px;
+            padding: 20px;
+            background-color: #fff;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+        }
+        
+        .preview-section h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .weight-ticket-preview {
+            width: 280px;
+            min-height: 200px;
+            background-color: white;
+            margin: 0 auto;
+            padding: 15px;
+            border: 1px dashed #ccc;
+            font-family: monospace;
+            font-size: 16px;
+            line-height: 1.5;
+            white-space: pre;
+            overflow: hidden;
+            text-align: center;
+            margin-top: 15px;
+        }
+        
+        .qr-preview {
+            margin-top: 15px;
+            text-align: center;
+        }
+        
+        .bluetooth-status {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 8px;
+            font-weight: 500;
+        }
+        
+        .bluetooth-connected {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .bluetooth-disconnected {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        /* 扫码界面样式 */
+        .scan-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            display: none;
+        }
+        
+        .scan-container {
+            width: 90%;
+            max-width: 500px;
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            position: relative;
+        }
+        
+        .scan-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .scan-title {
+            font-size: 24px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .close-scan {
+            background: none;
+            border: none;
+            font-size: 28px;
+            color: #e74c3c;
+            cursor: pointer;
+            padding: 5px;
+        }
+        
+        .video-container {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            border-radius: 10px;
+            overflow: hidden;
+            background-color: #000;
+        }
+        
+        #video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .scan-frame {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 70%;
+            height: 70%;
+            border: 4px solid #3498db;
+            border-radius: 10px;
+            box-shadow: 0 0 0 1000px rgba(0, 0, 0, 0.5);
+            z-index: 10;
+        }
+        
+        .scan-instructions {
+            margin-top: 15px;
+            text-align: center;
+            color: #7f8c8d;
+            font-size: 16px;
+        }
+        
+        .scan-result {
+            margin-top: 15px;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            display: none;
+        }
+        
+        .scan-result h4 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+        
+        .scan-result-data {
+            font-family: monospace;
+            font-size: 14px;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        
+        .scan-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .btn-confirm {
+            background: linear-gradient(to right, #27ae60, #2ecc71);
+            flex: 1;
+        }
+        
+        .btn-cancel {
+            background: linear-gradient(to right, #e74c3c, #c0392b);
+            flex: 1;
+        }
+        
+        .btn-retry {
+            background: linear-gradient(to right, #3498db, #2980b9);
+            flex: 1;
+        }
+        
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px;
+            }
+            
+            .buttons {
+                flex-direction: column;
+            }
+            
+            button {
+                width: 100%;
+            }
+            
+            .video-container {
+                height: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>重车凭单二维码打印系统</h1>
+        
+        <div class="form-group">
+            <label for="heavy">重车重量 (公斤):</label>
+            <input type="number" id="heavy" placeholder="请输入重车重量" step="0.001" min="0" autofocus>
+        </div>
+        
+        <div class="form-group">
+            <label for="price">单价 (元/斤):</label>
+            <input type="number" id="price" placeholder="请输入每斤单价" step="0.001" min="0">
+        </div>
+        
+        <div class="buttons">
+            <button class="btn-connect" id="connectBtn">连接打印机</button>
+            <button class="btn-print" id="printBtn" disabled>打印重车凭单</button>
+            <button class="btn-scan" id="scanBtn">扫码填充数据</button>
+        </div>
+        
+        <div class="print-section">
+            <h2>芯烨N160II蓝牙打印机</h2>
+            <div class="status-bar">
+                <div class="status-indicator status-disconnected" id="statusIndicator"></div>
+                <span class="status-text" id="statusText">未连接打印机</span>
+            </div>
+            
+            <div class="bluetooth-status bluetooth-disconnected" id="bluetoothStatus">
+                蓝牙打印机未连接
+            </div>
+            
+            <div class="log-container" id="logContainer">
+                <div class="log-entry">就绪。点击"连接打印机"开始。</div>
+            </div>
+            
+            <div class="preview-section">
+                <h3>重车凭单预览</h3>
+                <div class="weight-ticket-preview" id="weightTicketPreview">
+重车凭单
+2023-10-15 14:30
+重车: 1500 公斤
+单价: 2.50 元/斤
+                </div>
+                
+                <div class="qr-preview" id="qrPreview"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 扫码界面 -->
+    <div class="scan-overlay" id="scanOverlay">
+        <div class="scan-container">
+            <div class="scan-header">
+                <h2 class="scan-title">扫码填充数据</h2>
+                <button class="close-scan" id="closeScanBtn">&times;</button>
+            </div>
+            
+            <div class="video-container">
+                <video id="video" playsinline></video>
+                <div class="scan-frame"></div>
+            </div>
+            
+            <div class="scan-instructions">
+                请将二维码对准扫描框，系统将自动识别
+            </div>
+            
+            <div class="scan-result" id="scanResult">
+                <h4>扫描结果</h4>
+                <div class="scan-result-data" id="scanResultData"></div>
+            </div>
+            
+            <div class="scan-buttons">
+                <button class="btn-confirm" id="confirmScanBtn" disabled>确认填充</button>
+                <button class="btn-retry" id="retryScanBtn">重新扫描</button>
+                <button class="btn-cancel" id="cancelScanBtn">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 蓝牙打印机服务UUID和特征UUID（芯烨N160II）
+        const PRINT_SERVICE_UUID = '000018f0-0000-1000-8000-00805f9b34fb';
+        const PRINT_CHARACTERISTIC_UUID = '00002af1-0000-1000-8000-00805f9b34fb';
+        
+        // 格式化数字显示
+        function formatNumber(num) {
+            if (Number.isInteger(num)) {
+                return num.toString();
+            }
+            return num.toFixed(3).replace(/\.?0+$/, "");
+        }
+
+        // 汉字到GBK编码的映射表（仅包含用到的汉字）
+        const GBK_MAP = {
+            '重': [0xD6, 0xD0], // GBK编码：D6D0
+            '车': [0xB3, 0xB5], // GBK编码：B3B5
+            '凭': [0xC6, 0xBD], // GBK编码：C6BD
+            '单': [0xB5, 0xA5], // GBK编码：B5A5
+            '时': [0xCA, 0xB1], // GBK编码：CAB1
+            '间': [0xBC, 0xE4], // GBK编码：BCE4
+            '单': [0xB5, 0xA5], // GBK编码：B5A5 (重复)
+            '价': [0xBC, 0xDB], // GBK编码：BCDB
+            '二': [0xB6, 0xFE], // GBK编码：B6FE
+            '维': [0xCE, 0xAC], // GBK编码：CEAC
+            '码': [0xC2, 0xEB], // GBK编码：C2EB
+            '公': [0xB9, 0xAB], // GBK编码：B9AB
+            '斤': [0xBD, 0xEF], // GBK编码：BDEF
+            '元': [0xD4, 0xAA], // GBK编码：D4AA
+            '克': [0xBF, 0xCB]  // GBK编码：BFCB
+        };
+
+        // 将字符串转换为GBK编码的字节数组
+        function stringToGBK(str) {
+            const bytes = [];
+            for (let i = 0; i < str.length; i++) {
+                const char = str[i];
+                const charCode = str.charCodeAt(i);
+                
+                // ASCII字符直接使用
+                if (charCode <= 127) {
+                    bytes.push(charCode);
+                } 
+                // 特殊字符处理
+                else if (GBK_MAP[char]) {
+                    bytes.push(...GBK_MAP[char]);
+                }
+                // 其他字符使用问号代替
+                else {
+                    bytes.push(0x3F); // 问号
+                }
+            }
+            return new Uint8Array(bytes);
+        }
+
+        // 蓝牙打印机类
+        class BluetoothPrinter {
+            constructor() {
+                this.bluetoothDevice = null;
+                this.bluetoothServer = null;
+                this.bluetoothService = null;
+                this.bluetoothCharacteristic = null;
+                this.logCallback = null;
+                this.statusCallback = null;
+                this.isConnected = false;
+            }
+
+            setLogCallback(callback) {
+                this.logCallback = callback;
+            }
+
+            setStatusCallback(callback) {
+                this.statusCallback = callback;
+            }
+
+            addLog(message) {
+                if (this.logCallback) {
+                    this.logCallback(message);
+                }
+            }
+
+            updatePrinterStatus(isConnected, deviceName = '') {
+                this.isConnected = isConnected;
+                if (this.statusCallback) {
+                    this.statusCallback(isConnected, deviceName);
+                }
+            }
+
+            // 连接蓝牙打印机
+            async connectBluetoothPrinter() {
+                try {
+                    this.addLog("正在寻找蓝牙设备...");
+                    
+                    // 检查浏览器是否支持Web Bluetooth API
+                    if (!navigator.bluetooth) {
+                        throw new Error('您的浏览器不支持Web Bluetooth API。请使用Chrome浏览器。');
+                    }
+                    
+                    // 请求蓝牙设备
+                    const device = await navigator.bluetooth.requestDevice({
+                        filters: [
+                            { name: 'Xprinter' }, // 芯烨打印机常见名称
+                            { namePrefix: 'Xinye' },
+                            { namePrefix: 'N160' },
+                            { services: [PRINT_SERVICE_UUID] } // 通过服务UUID过滤
+                        ],
+                        optionalServices: [PRINT_SERVICE_UUID]
+                    });
+                    
+                    this.addLog(`找到设备: ${device.name || '未命名设备'}`);
+                    
+                    this.updatePrinterStatus(false, "连接中...");
+                    this.addLog("正在连接设备...");
+                    
+                    // 连接到GATT服务器
+                    const server = await device.gatt.connect();
+                    this.bluetoothServer = server;
+                    this.addLog("连接到GATT服务器");
+                    
+                    // 获取打印服务
+                    const service = await server.getPrimaryService(PRINT_SERVICE_UUID);
+                    this.bluetoothService = service;
+                    this.addLog("找到打印服务");
+                    
+                    // 获取打印特征
+                    const characteristic = await service.getCharacteristic(PRINT_CHARACTERISTIC_UUID);
+                    this.bluetoothCharacteristic = characteristic;
+                    this.addLog("找到打印特性");
+                    
+                    this.bluetoothDevice = device;
+                    
+                    this.updatePrinterStatus(true, device.name || '芯烨N160II打印机');
+                    this.addLog("蓝牙打印机连接成功！");
+                    
+                    // 监听断开连接事件
+                    device.addEventListener('gattserverdisconnected', () => this.onDisconnected());
+                    
+                    return true;
+                } catch (error) {
+                    console.error('连接失败:', error);
+                    this.addLog(`连接失败: ${error.message}`);
+                    this.updatePrinterStatus(false);
+                    throw error;
+                }
+            }
+            
+            onDisconnected() {
+                this.addLog("蓝牙连接已断开");
+                this.updatePrinterStatus(false);
+                this.bluetoothDevice = null;
+                this.bluetoothCharacteristic = null;
+                this.bluetoothService = null;
+                this.bluetoothServer = null;
+            }
+            
+            // 生成重车凭单打印内容（包含二维码）
+            generateWeightTicketContent(heavy, price) {
+                const date = new Date();
+                const formattedDate = `${date.getFullYear()}-${(date.getMonth() + 1).toString().padStart(2, '0')}-${date.getDate().toString().padStart(2, '0')} ${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`;
+                
+                // 二维码信息（使用英文避免编码问题）
+                const qrData = JSON.stringify({
+                    type: 'WeightTicket',
+                    heavy: heavy,
+                    price: price,
+                    timestamp: formattedDate,
+                    unit: 'kg'
+                });
+                
+                // 生成二维码SVG
+                const qr = qrcode(0, 'L');
+                qr.addData(qrData);
+                qr.make();
+                const qrSvg = qr.createSvgTag(4, 0);
+                document.getElementById('qrPreview').innerHTML = qrSvg;
+                
+                // 更新预览
+                updateWeightTicketPreview(heavy, price, formattedDate);
+                
+                // 构建打印内容（使用GBK编码）
+                let content = '';
+                
+                // 初始化打印机
+                content += '\x1B\x40'; // ESC @
+                
+                // 设置居中
+                content += '\x1B\x61\x01'; // ESC a 1
+                
+                // 设置2倍字体大小
+                content += '\x1D\x21\x22'; // GS ! 22
+                
+                // 标题（使用GBK编码）
+                content += "重车凭单\r\n\r\n";
+                
+                // 恢复默认字体大小
+                content += '\x1D\x21\x00'; // GS ! 00
+                
+                // 左对齐
+                content += '\x1B\x61\x00'; // ESC a 0
+                
+                // 日期时间
+                content += `时间: ${formattedDate}\r\n`;
+                content += `重车: ${formatNumber(heavy)} 公斤\r\n`;
+                content += `单价: ${formatNumber(price)} 元/斤\r\n`;
+                
+                // 添加分隔线
+                content += "------------------------\r\n";
+                
+                // 打印二维码（ESC/POS二维码指令）
+                content += '\x1B\x61\x01'; // 居中
+                content += "二维码:\r\n";
+                
+                // 设置二维码大小
+                content += '\x1D\x28\x6B\x03\x00\x31\x43\x07'; // 设置二维码大小
+                // 设置二维码纠错等级
+                content += '\x1D\x28\x6B\x03\x00\x31\x45\x33'; // 设置纠错等级为H
+                // 存储二维码数据
+                content += '\x1D\x28\x6B' + String.fromCharCode(qrData.length + 3) + '\x00\x31\x50\x30' + qrData;
+                // 打印二维码
+                content += '\x1D\x28\x6B\x03\x00\x31\x51\x30';
+                
+                content += '\r\n\r\n';
+                
+                // 走纸
+                content += '\r\n\r\n\r\n\r\n';
+                
+                // 切纸（如果打印机支持）
+                content += '\x1D\x56\x00'; // GS V 0
+                
+                // 转换为GBK编码
+                return stringToGBK(content);
+            }
+            
+            // 打印重车凭单
+            async printWeightTicket(heavy, price) {
+                if (!this.bluetoothCharacteristic) {
+                    throw new Error('请先连接蓝牙打印机');
+                }
+                
+                if (!heavy || !price) {
+                    throw new Error('请输入重车和单价');
+                }
+                
+                try {
+                    this.addLog("开始打印重车凭单...");
+                    
+                    const printData = this.generateWeightTicketContent(heavy, price);
+                    this.addLog("重车凭单内容已生成");
+                    
+                    this.addLog(`重车凭单数据已编码 (长度: ${printData.length} 字节)`);
+                    
+                    // 分块发送数据（蓝牙有MTU限制）
+                    const chunkSize = 20;
+                    for (let i = 0; i < printData.length; i += chunkSize) {
+                        const chunk = printData.slice(i, i + chunkSize);
+                        await this.bluetoothCharacteristic.writeValue(chunk);
+                        this.addLog(`已发送数据块: ${i} - ${i + chunk.length}`);
+                    }
+                    
+                    this.addLog("重车凭单打印任务已发送到打印机");
+                    return true;
+                } catch (error) {
+                    console.error('重车凭单打印失败:', error);
+                    this.addLog(`重车凭单打印失败: ${error.message}`);
+                    throw error;
+                }
+            }
+            
+            // 断开连接
+            disconnect() {
+                if (this.bluetoothDevice && this.bluetoothDevice.gatt.connected) {
+                    this.bluetoothDevice.gatt.disconnect();
+                }
+                this.onDisconnected();
+            }
+        }
+
+        // DOM元素引用
+        const heavyInput = document.getElementById('heavy');
+        const priceInput = document.getElementById('price');
+        const connectBtn = document.getElementById('connectBtn');
+        const printBtn = document.getElementById('printBtn');
+        const scanBtn = document.getElementById('scanBtn');
+        const statusIndicator = document.getElementById('statusIndicator');
+        const statusText = document.getElementById('statusText');
+        const logContainer = document.getElementById('logContainer');
+        const bluetoothStatus = document.getElementById('bluetoothStatus');
+        const weightTicketPreview = document.getElementById('weightTicketPreview');
+        const scanOverlay = document.getElementById('scanOverlay');
+        const videoElement = document.getElementById('video');
+        const closeScanBtn = document.getElementById('closeScanBtn');
+        const scanResult = document.getElementById('scanResult');
+        const scanResultData = document.getElementById('scanResultData');
+        const confirmScanBtn = document.getElementById('confirmScanBtn');
+        const retryScanBtn = document.getElementById('retryScanBtn');
+        const cancelScanBtn = document.getElementById('cancelScanBtn');
+
+        // 初始化蓝牙打印机
+        const printer = new BluetoothPrinter();
+
+        // 设置打印机的回调函数
+        printer.setLogCallback(function(message) {
+            const logEntry = document.createElement('div');
+            logEntry.className = 'log-entry';
+            logEntry.textContent = new Date().toLocaleTimeString() + ' - ' + message;
+            logContainer.appendChild(logEntry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        });
+        
+        printer.setStatusCallback(function(isConnected, deviceName) {
+            if (isConnected) {
+                statusIndicator.className = 'status-indicator status-connected';
+                statusText.textContent = deviceName ? `已连接: ${deviceName}` : '已连接';
+                bluetoothStatus.textContent = `已连接到: ${deviceName}`;
+                bluetoothStatus.className = 'bluetooth-status bluetooth-connected';
+                printBtn.disabled = false;
+                connectBtn.textContent = "断开连接";
+            } else {
+                statusIndicator.className = 'status-indicator status-disconnected';
+                statusText.textContent = '未连接打印机';
+                bluetoothStatus.textContent = '蓝牙打印机未连接';
+                bluetoothStatus.className = 'bluetooth-status bluetooth-disconnected';
+                printBtn.disabled = true;
+                connectBtn.textContent = "连接打印机";
+            }
+        });
+
+        // 更新重车凭单预览
+        function updateWeightTicketPreview(heavy, price, date) {
+            const previewContent = 
+`重车凭单
+${date}
+重车: ${formatNumber(heavy)} 公斤
+单价: ${formatNumber(price)} 元/斤`;
+            
+            weightTicketPreview.textContent = previewContent;
+        }
+        
+        // 连接/断开打印机
+        async function togglePrinterConnection() {
+            if (printer.isConnected) {
+                printer.disconnect();
+                printer.addLog("已断开蓝牙连接");
+            } else {
+                try {
+                    await printer.connectBluetoothPrinter();
+                } catch (error) {
+                    alert(`连接失败: ${error.message}`);
+                }
+            }
+        }
+        
+        // 打印重车凭单
+        async function printWeightTicket() {
+            const heavy = parseFloat(heavyInput.value);
+            const price = parseFloat(priceInput.value);
+            
+            if (isNaN(heavy) || isNaN(price)) {
+                alert("请输入重车重量和单价！");
+                return;
+            }
+            
+            try {
+                printBtn.disabled = true;
+                printBtn.textContent = "打印中...";
+                await printer.printWeightTicket(heavy, price);
+                printer.addLog("重车凭单打印完成");
+            } catch (error) {
+                alert(`打印失败: ${error.message}`);
+            } finally {
+                printBtn.disabled = false;
+                printBtn.textContent = "打印重车凭单";
+            }
+        }
+        
+        // 扫码功能
+        let scannerActive = false;
+        let scanStream = null;
+        let scanData = null;
+        
+        // 开启摄像头扫描
+        async function startScanner() {
+            try {
+                scanOverlay.style.display = 'flex';
+                scannerActive = true;
+                scanResult.style.display = 'none';
+                confirmScanBtn.disabled = true;
+                
+                // 获取摄像头权限
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: 'environment' // 优先使用后置摄像头
+                    }
+                });
+                
+                scanStream = stream;
+                videoElement.srcObject = stream;
+                videoElement.play();
+                
+                // 开始扫描
+                scanForQRCode();
+            } catch (error) {
+                console.error('摄像头访问失败:', error);
+                alert(`无法访问摄像头: ${error.message}`);
+                closeScanner();
+            }
+        }
+        
+        // 扫描二维码
+        function scanForQRCode() {
+            if (!scannerActive) return;
+            
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            canvas.width = videoElement.videoWidth;
+            canvas.height = videoElement.videoHeight;
+            
+            context.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
+            const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+            
+            // 使用jsQR解析二维码
+            const code = jsQR(imageData.data, imageData.width, imageData.height);
+            
+            if (code) {
+                // 找到二维码
+                try {
+                    const data = JSON.parse(code.data);
+                    if (data.type === 'WeightTicket') {
+                        scanData = data;
+                        scanResultData.textContent = JSON.stringify(data, null, 2);
+                        scanResult.style.display = 'block';
+                        confirmScanBtn.disabled = false;
+                        return;
+                    }
+                } catch (e) {
+                    console.log('无效的二维码数据');
+                }
+            }
+            
+            // 继续扫描
+            requestAnimationFrame(scanForQRCode);
+        }
+        
+        // 关闭扫描界面
+        function closeScanner() {
+            scannerActive = false;
+            scanOverlay.style.display = 'none';
+            
+            if (scanStream) {
+                scanStream.getTracks().forEach(track => track.stop());
+                scanStream = null;
+            }
+        }
+        
+        // 确认扫描结果
+        function confirmScan() {
+            if (scanData) {
+                heavyInput.value = scanData.heavy;
+                priceInput.value = scanData.price;
+                printer.addLog(`从二维码填充数据: 重车=${scanData.heavy}kg, 单价=${scanData.price}元/斤`);
+                closeScanner();
+            }
+        }
+        
+        // 事件绑定
+        document.addEventListener('DOMContentLoaded', function() {
+            heavyInput.focus();
+            
+            connectBtn.addEventListener('click', togglePrinterConnection);
+            printBtn.addEventListener('click', printWeightTicket);
+            scanBtn.addEventListener('click', startScanner);
+            closeScanBtn.addEventListener('click', closeScanner);
+            confirmScanBtn.addEventListener('click', confirmScan);
+            retryScanBtn.addEventListener('click', function() {
+                scanResult.style.display = 'none';
+                confirmScanBtn.disabled = true;
+                scanData = null;
+                requestAnimationFrame(scanForQRCode);
+            });
+            cancelScanBtn.addEventListener('click', closeScanner);
+            
+            // 输入框回车键事件
+            heavyInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    priceInput.focus();
+                }
+            });
+            
+            priceInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (!printBtn.disabled) {
+                        printWeightTicket();
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
